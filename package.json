@@ -1,0 +1,64 @@
+{
+	"name": "n8n-nodes-zapclaw",
+	"version": "1.0.0",
+	"description": "n8n community node for ZapClaw: send WhatsApp messages and receive signed webhooks through Meta's official Cloud API with Coexistence.",
+	"license": "MIT",
+	"homepage": "https://github.com/zapclaw/n8n-nodes-zapclaw#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"zapclaw",
+		"whatsapp",
+		"whatsapp-business",
+		"whatsapp-cloud-api",
+		"coexistence"
+	],
+	"author": {
+		"name": "ZapClaw",
+		"email": "contato@zapclaw.app"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/zapclaw/n8n-nodes-zapclaw.git"
+	},
+	"bugs": {
+		"url": "https://github.com/zapclaw/n8n-nodes-zapclaw/issues"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "tsc -p tsconfig.test.json && node --test \".test-build/test/*.test.js\"",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/ZapClawApi.credentials.js",
+			"dist/credentials/ZapClawWebhookSecretApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/ZapClaw/ZapClaw.node.js",
+			"dist/nodes/ZapClawTrigger/ZapClawTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.4.2",
+		"@types/node": "22.19.1",
+		"eslint": "9.39.4",
+		"prettier": "3.8.3",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

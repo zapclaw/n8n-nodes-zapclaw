@@ -1,0 +1,51 @@
+name: Bug report
+description: The ZapClaw node or the ZapClaw Trigger does not work as the README describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste a ZapClaw API key, a webhook signing secret, a real contact's phone number or message text. Replace them with placeholders before you submit.
+
+        A problem with your ZapClaw account, plan, numbers or messages goes to support in the dashboard instead: https://app.zapclaw.app/support/new
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: The version of n8n-nodes-zapclaw you run.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: n8n
+    attributes:
+      label: n8n version and where it runs
+      description: For example 2.50.6 self hosted with Docker, or n8n Cloud.
+    validations:
+      required: true
+  - type: dropdown
+    id: node
+    attributes:
+      label: Which node
+      options:
+        - ZapClaw (send text)
+        - ZapClaw (send media)
+        - ZapClaw (send template)
+        - ZapClaw (list numbers or templates)
+        - ZapClaw Trigger
+        - Credentials
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The settings you used (without keys or personal data), what you expected, and what you got. If the node showed an error, include its code, message and request ID.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional. Remove keys, secrets and personal data first.
+      render: text

@@ -1,0 +1,16 @@
+name: Feature request
+description: An operation or option the ZapClaw node should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What your workflow should do
+      description: The WhatsApp task you want to automate in n8n, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you picture it
+      description: Optional. An operation name, its fields or an example workflow.
