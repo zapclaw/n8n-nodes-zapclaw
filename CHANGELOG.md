@@ -2,7 +2,7 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-04)
 
 First release.
 
