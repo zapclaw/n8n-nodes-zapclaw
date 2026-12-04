@@ -2,6 +2,10 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.1 (2026-12-04)
+
+- README: n8n 3 and later hide community nodes that n8n has not verified, and the Install button with them. Until n8n verifies this node, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true` in n8n's environment and restart it. No code change.
+
 ## 1.0.0 (2026-12-04)
 
 First release.

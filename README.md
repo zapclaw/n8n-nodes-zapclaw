@@ -25,6 +25,8 @@ It has no run-time dependencies, reads no environment variable and no file, and 
 
 **Self hosted n8n.** Open **Settings, Community Nodes, Install**, enter `n8n-nodes-zapclaw`, accept the notice about community nodes and install. The package is also on npm: `npm install n8n-nodes-zapclaw` in the `~/.n8n/nodes` folder works the same way (restart n8n afterwards). See n8n's guide to [installing community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
 
+n8n 3 and later hide community nodes that n8n has not verified, and the Install button with them. Until n8n verifies this one, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true` in n8n's environment and restart it.
+
 You need a ZapClaw account with a connected WhatsApp number. [Sign up at zapclaw.app](https://zapclaw.app/?utm_source=n8n&utm_medium=referral&utm_campaign=n8n-node).
 
 ## Credentials
