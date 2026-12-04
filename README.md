@@ -1,7 +1,5 @@
 # n8n-nodes-zapclaw
 
-English | [Português (Brasil)](README.pt-BR.md) | [Español](README.es.md)
-
 An [n8n](https://n8n.io) community node for [ZapClaw](https://zapclaw.app/?utm_source=n8n&utm_medium=referral&utm_campaign=n8n-node), a WhatsApp gateway for businesses on Meta's official Cloud API with Coexistence: the number stays in the WhatsApp Business app, and you need no Meta app of your own.
 
 The package has two nodes:
