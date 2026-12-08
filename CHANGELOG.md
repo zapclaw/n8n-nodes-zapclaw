@@ -2,6 +2,12 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.2 (2026-12-08)
+
+- ZapClaw Trigger: a request that starts the workflow is answered with HTTP 200 and n8n's standard `{"message":"Workflow was started"}`. Before, n8n 3 answered the literal text `firstEntryJson`, which the ZapClaw dashboard showed after Send test event. Ignored events (`{"ignored":true}`) and refused signatures (HTTP 401) answer as before.
+- ZapClaw node: **From** of the three send operations has two modes, From list (your connected numbers, now searchable) and Number (a number with the country code in any usual format). Mapping the trigger's `account.display_phone_number`, such as "+55 51 8205-3893", no longer marks the field with "The value is not supported". A From saved with 1.0.0 or 1.0.1 keeps its value and sends as before.
+- Node form, as n8n's verification review asked: notices are kept for short warnings. The ZapClaw node has none now: the 24 hour window is in the descriptions of Send Text, Send Media and Send Template, the opt-in rule in the description of To, and where to find the approved templates in the description of Template Name. The ZapClaw Trigger keeps a one line reminder to set its URL in the ZapClaw dashboard, with a link to the setup steps in the README.
+
 ## 1.0.1 (2026-12-04)
 
 - README: n8n 3 and later hide community nodes that n8n has not verified, and the Install button with them. Until n8n verifies this node, set `N8N_UNVERIFIED_PACKAGES_ENABLED=true` in n8n's environment and restart it. No code change.

@@ -41,7 +41,12 @@ Used only by the ZapClaw Trigger. One field: the **Signing Secret** shown on the
 
 ## ZapClaw node
 
-Every operation maps to one request of the [ZapClaw API](https://zapclaw.app/docs.html?utm_source=n8n&utm_medium=referral&utm_campaign=n8n-node) and uses the connected number you choose in **From** (a list loaded from your account, or an expression with the number as digits and the country code). Numbers are written as digits with the country code; a leading plus and spaces are removed for you.
+Every operation maps to one request of the [ZapClaw API](https://zapclaw.app/docs.html?utm_source=n8n&utm_medium=referral&utm_campaign=n8n-node). A send goes out from the connected number you set in **From**, in one of two modes:
+
+- **From list**: pick one of the numbers connected to your account (the list is loaded from it and can be searched by name or digits).
+- **Number**: type the number, or map it from another node, with the country code in any usual format (`15551234567`, `+1 555-123-4567`).
+
+Numbers are written as digits with the country code; a leading plus, spaces, dots, dashes and parentheses are removed for you. To reply from the number that received a message, set From to Number and map the trigger's `{{ $json.account.display_phone_number }}`, and set To to `{{ $json.data.from }}` (or `{{ $json.data.user_id }}` when the contact hides their number and `from` is null).
 
 The optional **Idempotency Key** (in Options) is sent as the `Idempotency-Key` header: repeating a send with the same key within 10 minutes returns the first answer instead of sending a second message. Set it when you turn on **Retry On Fail**.
 
@@ -113,6 +118,8 @@ A webhook trigger. ZapClaw posts every message your numbers receive, every deliv
 | Account Event | `account.<field>`, such as bans, restrictions and template updates |
 
 A signed event you did not select is acknowledged with HTTP 200 and starts nothing, so ZapClaw does not retry it.
+
+**The answer ZapClaw gets.** The trigger answers at once, without waiting for the workflow to finish: HTTP 200 with `{"message":"Workflow was started"}` when the workflow starts, HTTP 200 with `{"ignored":true}` for an event you did not select, and HTTP 401 for a bad signature. The dashboard shows that body under "What your endpoint answered" after **Send test event**.
 
 ### Trigger setup
 

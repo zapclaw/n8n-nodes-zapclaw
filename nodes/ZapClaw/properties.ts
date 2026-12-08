@@ -11,6 +11,15 @@ const replyToField: INodeProperties = {
 	description: 'The wamid of a message to quote. The message is delivered as a quoted reply.',
 };
 
+/**
+ * What n8n accepts in the Number mode of From, before any request: the
+ * numbers normalizePhone accepts, so 8 to 15 digits with an optional leading
+ * plus and the usual separators (spaces, dots, dashes, parentheses). The
+ * trigger's `account.display_phone_number`, such as "+55 51 8205-3893", passes
+ * as it is. n8n wraps the pattern in ^ and $ and skips it for an expression.
+ */
+export const FROM_NUMBER_PATTERN = '\\s*\\+?(?:[\\s().-]*[0-9]){8,15}[\\s().-]*';
+
 const idempotencyKeyField: INodeProperties = {
 	displayName: 'Idempotency Key',
 	name: 'idempotencyKey',
@@ -41,23 +50,31 @@ export const zapClawProperties: INodeProperties[] = [
 		type: 'options',
 		noDataExpression: true,
 		displayOptions: { show: { resource: ['message'] } },
+		// The 24 hour window lives in these descriptions, which n8n shows under each
+		// operation in the list: n8n's review asked to keep it out of notices, which are
+		// for short warnings. n8n 3.4.3 clamps them to two lines (about 60 characters
+		// each at its default width) with no tooltip, so each one stays short enough to
+		// be read whole. The opt-in rule is in To, the template list in Template Name.
 		options: [
 			{
 				name: 'Send Media',
 				value: 'sendMedia',
-				description: 'Send an image, video, document, audio or sticker by link',
+				description:
+					'Image, video, document, audio or sticker by link, only to a contact who wrote to you in the last 24 hours',
 				action: 'Send a media message',
 			},
 			{
 				name: 'Send Template',
 				value: 'sendTemplate',
-				description: 'Send an approved template message, with its variables',
+				description:
+					'An approved template with its variables. It can start a conversation outside the 24 hour window.',
 				action: 'Send a template message',
 			},
 			{
 				name: 'Send Text',
 				value: 'sendText',
-				description: 'Send a free form text message',
+				description:
+					'Free form text, only to a contact who wrote to you in the last 24 hours. Otherwise, send a template.',
 				action: 'Send a text message',
 			},
 		],
@@ -96,35 +113,48 @@ export const zapClawProperties: INodeProperties[] = [
 		default: 'getAll',
 	},
 
-	// Notices
+	// Send: from and to. From is a resource locator, not a list only: a list
+	// field marks any value it does not hold as "not supported", and the number
+	// a trigger gives ("+55 51 8205-3893") is written differently from the
+	// list's value ("555182053893"), although both send from the same number.
+	// A value saved by 1.0.x is a plain string, which n8n still reads as it is.
+	// The typed mode is not named "id": n8n labels a mode of that name "By ID"
+	// whatever its displayName. A field dropped on From switches it from the
+	// list to this mode, the first one that is not the list.
 	{
-		displayName:
-			'Free form messages (text and media) only reach a contact who wrote to your number in the last 24 hours (the customer service window). Outside it, ZapClaw answers WINDOW_CLOSED (HTTP 422): send an approved template instead. Message only people who opted in',
-		name: 'windowNotice',
-		type: 'notice',
-		default: '',
-		displayOptions: { show: { resource: ['message'], operation: ['sendText', 'sendMedia'] } },
-	},
-	{
-		displayName:
-			'A template can start a conversation outside the 24 hour window, and only an approved template can be sent. Message only people who opted in. Use Template, Get Many to see the approved templates and their variables',
-		name: 'templateNotice',
-		type: 'notice',
-		default: '',
-		displayOptions: { show: showMessage('sendTemplate') },
-	},
-
-	// Send: from and to
-	{
-		displayName: 'From Name or ID',
+		displayName: 'From',
 		name: 'from',
-		type: 'options',
+		type: 'resourceLocator',
 		required: true,
-		typeOptions: { loadOptionsMethod: 'getNumbers' },
-		default: '',
+		default: { mode: 'list', value: '' },
 		displayOptions: { show: { resource: ['message'] } },
-		description:
-			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+		description: 'The connected number that sends the message',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				placeholder: 'Select a number...',
+				typeOptions: { searchListMethod: 'searchNumbers', searchable: true },
+			},
+			{
+				// Not "By Number": n8n's mode selector is 92 px wide and cuts it to "By Numb".
+				displayName: 'Number',
+				name: 'number',
+				type: 'string',
+				placeholder: 'e.g. 15551234567',
+				hint: "Any format, with the country code. To reply, map the trigger's account.display_phone_number",
+				validation: [
+					{
+						type: 'regex',
+						properties: {
+							regex: FROM_NUMBER_PATTERN,
+							errorMessage: 'Enter the number with the country code, for example 15551234567',
+						},
+					},
+				],
+			},
+		],
 	},
 	{
 		displayName: 'To',
@@ -135,7 +165,7 @@ export const zapClawProperties: INodeProperties[] = [
 		placeholder: '15551234567',
 		displayOptions: { show: { resource: ['message'] } },
 		description:
-			"The recipient, as digits with the country code (a leading plus and spaces are removed for you), or the contact's BSUID, the trigger's user_id, when the person hides their number",
+			"The recipient, as digits with the country code (a leading plus and spaces are removed for you), or the contact's BSUID, the trigger's user_id, when the person hides their number. Message only people who opted in.",
 	},
 
 	// Send text
@@ -234,7 +264,8 @@ export const zapClawProperties: INodeProperties[] = [
 		default: '',
 		placeholder: 'order_update',
 		displayOptions: { show: showMessage('sendTemplate') },
-		description: 'The name of an approved template',
+		description:
+			'The name of an approved template. Template, Get Many lists the approved templates and the variables each one takes.',
 	},
 	{
 		displayName: 'Language',

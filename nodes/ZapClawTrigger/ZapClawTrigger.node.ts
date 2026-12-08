@@ -45,13 +45,21 @@ export class ZapClawTrigger implements INodeType {
 				name: 'default',
 				httpMethod: 'POST',
 				responseMode: 'onReceived',
+				// Left out, responseData defaults to "firstEntryJson", and n8n (3.4.3 measured)
+				// answers that literal text, which ZapClaw's dashboard shows as the endpoint's
+				// answer. Empty, n8n answers its standard JSON, as its Webhook node does when it
+				// responds immediately: {"message":"Workflow was started"}. ("noData" answers an
+				// empty body labelled application/json.)
+				responseData: '',
 				path: 'webhook',
 			},
 		],
 		properties: [
 			{
+				// A short warning only, as n8n's review asked: the setup steps are in the
+				// README's "Trigger setup", which the link opens.
 				displayName:
-					"ZapClaw webhook settings live in the ZapClaw dashboard, so this node does not register itself. Copy the Production URL (workflow active) or the Test URL (while you listen for a test event) into the Webhook page of the dashboard as a custom endpoint, then copy that page's signing secret into the credential. Requests with a missing or wrong signature are refused with HTTP 401 and start nothing",
+					'Set this node\'s URL in the Webhook page of the ZapClaw dashboard to enable it. <a href="https://github.com/zapclaw/n8n-nodes-zapclaw#trigger-setup" target="_blank">More info</a>',
 				name: 'setupNotice',
 				type: 'notice',
 				default: '',

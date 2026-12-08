@@ -7,6 +7,7 @@ import {
 	type IHttpRequestOptions,
 	type ILoadOptionsFunctions,
 	type INodeExecutionData,
+	type INodeListSearchResult,
 	type INodePropertyOptions,
 	type INodeType,
 	type INodeTypeDescription,
@@ -58,6 +59,53 @@ async function callApi(
 	)) as FullResponse;
 }
 
+/**
+ * The connected numbers as choices: the label or display name with the number
+ * as shown, and the API's `from` value (digits with the country code).
+ */
+async function numberChoices(context: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const response = await callApi(context, buildListNumbers());
+	if (response.statusCode >= 400) {
+		const mapped = mapApiError(response.statusCode, response.body, response.headers);
+		throw new NodeApiError(context.getNode(), (response.body ?? {}) as JsonObject, {
+			message: mapped.message,
+			description: mapped.description,
+			httpCode: String(mapped.httpCode),
+		});
+	}
+	const numbers = ((response.body as IDataObject)?.numbers ?? []) as IDataObject[];
+	return numbers
+		.filter((entry) => typeof entry.from === 'string')
+		.map((entry) => {
+			const label =
+				(entry.label as string | null) || (entry.displayName as string | undefined) || '';
+			const shown = (entry.displayPhoneNumber as string | undefined) ?? (entry.from as string);
+			return {
+				name: label ? `${label} (${shown})` : shown,
+				value: entry.from as string,
+				description: entry.canSend === false ? 'This number cannot send right now' : undefined,
+			};
+		});
+}
+
+/**
+ * The choices whose name holds the filter, or whose number holds its digits,
+ * so "8205" and "+55 51 8205" both find +55 51 8205-3893.
+ */
+export const filterNumberChoices = (
+	choices: INodePropertyOptions[],
+	filter?: string,
+): INodePropertyOptions[] => {
+	const text = (filter ?? '').trim().toLowerCase();
+	if (text === '') return choices;
+	const digits = text.replace(/\D/g, '');
+	return choices.filter(
+		(choice) =>
+			choice.name.toLowerCase().includes(text) ||
+			(digits !== '' && String(choice.value).includes(digits)),
+	);
+};
+
 export class ZapClaw implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'ZapClaw',
@@ -77,31 +125,18 @@ export class ZapClaw implements INodeType {
 
 	methods = {
 		loadOptions: {
+			// The From filter of Template, Get Many.
 			async getNumbers(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				const response = await callApi(this, buildListNumbers());
-				if (response.statusCode >= 400) {
-					const mapped = mapApiError(response.statusCode, response.body, response.headers);
-					throw new NodeApiError(this.getNode(), (response.body ?? {}) as JsonObject, {
-						message: mapped.message,
-						description: mapped.description,
-						httpCode: String(mapped.httpCode),
-					});
-				}
-				const numbers = ((response.body as IDataObject)?.numbers ?? []) as IDataObject[];
-				return numbers
-					.filter((entry) => typeof entry.from === 'string')
-					.map((entry) => {
-						const label =
-							(entry.label as string | null) || (entry.displayName as string | undefined) || '';
-						const shown =
-							(entry.displayPhoneNumber as string | undefined) ?? (entry.from as string);
-						return {
-							name: label ? `${label} (${shown})` : shown,
-							value: entry.from as string,
-							description:
-								entry.canSend === false ? 'This number cannot send right now' : undefined,
-						};
-					});
+				return await numberChoices(this);
+			},
+		},
+		listSearch: {
+			// The From List mode of a send's From.
+			async searchNumbers(
+				this: ILoadOptionsFunctions,
+				filter?: string,
+			): Promise<INodeListSearchResult> {
+				return { results: filterNumberChoices(await numberChoices(this), filter) };
 			},
 		},
 	};
@@ -185,7 +220,9 @@ function buildRequest(
 	}
 
 	if (resource === 'message') {
-		const from = context.getNodeParameter('from', i) as string;
+		// The number of either mode of the resource locator, or the plain value a
+		// 1.0.x workflow saved, which n8n returns as it is.
+		const from = context.getNodeParameter('from', i, '', { extractValue: true }) as string;
 		const to = context.getNodeParameter('to', i) as string;
 		const options = context.getNodeParameter('options', i, {}) as IDataObject;
 		const common = {
