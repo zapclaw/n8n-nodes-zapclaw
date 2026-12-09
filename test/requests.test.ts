@@ -1,9 +1,11 @@
 /* eslint-disable @n8n/community-nodes/no-restricted-imports -- test only: Node built in test runner, never part of the published package (files: dist) */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
 	BASE_URL,
+	USER_AGENT,
 	ZapClawInputError,
 	buildListNumbers,
 	buildListTemplates,
@@ -19,6 +21,16 @@ const to = '15552223333';
 describe('request builders', () => {
 	it('fixes the base URL', () => {
 		assert.equal(BASE_URL, 'https://api.zapclaw.app');
+	});
+
+	it('names the package and the version of package.json in the User-Agent', () => {
+		const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
+			name: string;
+			version: string;
+		};
+		assert.equal(USER_AGENT, `${pkg.name}/${pkg.version}`);
+		// The prefix the ZapClaw API counts the calls of this package by.
+		assert.match(USER_AGENT, /^n8n-nodes-zapclaw\/\d+\.\d+\.\d+$/);
 	});
 
 	it('send text: POST /api/v1/send/text with from, to and text only', () => {

@@ -6,10 +6,15 @@ import { describe, it } from 'node:test';
 
 import { NodeApiError, NodeOperationError, type INodePropertyOptions } from 'n8n-workflow';
 
+import { ZapClawApi } from '../credentials/ZapClawApi.credentials';
 import { FROM_NUMBER_PATTERN, zapClawProperties } from '../nodes/ZapClaw/properties';
 import { normalizePhone } from '../nodes/ZapClaw/requests';
 import { ZapClaw, filterNumberChoices } from '../nodes/ZapClaw/ZapClaw.node';
 import { ZapClawTrigger, eventSelected } from '../nodes/ZapClawTrigger/ZapClawTrigger.node';
+
+/** The version every request names: package.json's, read here as the build reads it. */
+const packageVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
+	.version;
 
 type Params = { [name: string]: unknown };
 type Calls = { credential: string; options: { [k: string]: unknown } }[];
@@ -82,8 +87,47 @@ describe('ZapClaw node execute', () => {
 		assert.equal(calls[0].options.method, 'POST');
 		assert.equal(calls[0].options.url, 'https://api.zapclaw.app/api/v1/send/text');
 		assert.deepEqual(calls[0].options.body, { from: '15550001111', to: '15552223333', text: 'Hi' });
-		assert.deepEqual(calls[0].options.headers, { 'Idempotency-Key': 'abc' });
+		assert.deepEqual(calls[0].options.headers, {
+			'Idempotency-Key': 'abc',
+			'User-Agent': `n8n-nodes-zapclaw/${packageVersion}`,
+		});
 		assert.deepEqual(out[0][0].json, { message: { id: 'm1' } });
+	});
+
+	it('names itself in the User-Agent on every request, with the version of package.json', async () => {
+		const calls: Calls = [];
+		const run = (params: Params) =>
+			new ZapClaw().execute.call(makeExecute(params, { statusCode: 200, body: {} }, calls));
+		const message = { resource: 'message', from: '15550001111', to: '15552223333' };
+		await run({ ...message, operation: 'sendText', text: 'Hi' });
+		await run({
+			...message,
+			operation: 'sendMedia',
+			mediaType: 'image',
+			link: 'https://example.com/a.jpg',
+		});
+		await run({
+			...message,
+			operation: 'sendTemplate',
+			templateName: 'order_update',
+			language: 'en_US',
+		});
+		await run({ resource: 'number', operation: 'getAll' });
+		await run({ resource: 'template', operation: 'getAll', filters: { category: 'UTILITY' } });
+		await new ZapClaw().methods.listSearch.searchNumbers.call(
+			makeLoadOptions({ statusCode: 200, body: { numbers: [] } }, calls),
+		);
+		await new ZapClaw().methods.loadOptions.getNumbers.call(
+			makeLoadOptions({ statusCode: 200, body: { numbers: [] } }, calls),
+		);
+		assert.equal(calls.length, 7);
+		for (const call of calls) {
+			assert.equal(
+				(call.options.headers as { [k: string]: string })['User-Agent'],
+				`n8n-nodes-zapclaw/${packageVersion}`,
+				String(call.options.url),
+			);
+		}
 	});
 
 	it('sends from the number as a trigger gives it, in Number mode', async () => {
@@ -155,6 +199,60 @@ describe('ZapClaw node execute', () => {
 			calls.map((call) => (call.options.body as { from: string }).from),
 			['15550001111', '15550001111'],
 		);
+	});
+
+	// n8n's review (2026-12-09): 1.0.2 read both from Options, where the form never puts them.
+	it('sends the Caption and the File Name of the form with the media', async () => {
+		const calls: Calls = [];
+		const send = (params: Params) =>
+			new ZapClaw().execute.call(
+				makeExecute(
+					{
+						resource: 'message',
+						operation: 'sendMedia',
+						from: '15550001111',
+						to: '15552223333',
+						...params,
+					},
+					{ statusCode: 201, body: {} },
+					calls,
+				),
+			);
+		await send({
+			mediaType: 'document',
+			link: 'https://example.com/invoice.pdf',
+			caption: 'Your invoice',
+			filename: 'invoice.pdf',
+		});
+		await send({ mediaType: 'image', link: 'https://example.com/a.jpg', caption: 'New stock' });
+		const route = { from: '15550001111', to: '15552223333' };
+		assert.deepEqual(
+			calls.map((call) => call.options.body),
+			[
+				{
+					...route,
+					type: 'document',
+					link: 'https://example.com/invoice.pdf',
+					caption: 'Your invoice',
+					filename: 'invoice.pdf',
+				},
+				{ ...route, type: 'image', link: 'https://example.com/a.jpg', caption: 'New stock' },
+			],
+		);
+	});
+
+	it('Caption and File Name are top level fields of Send Media, outside its Options', () => {
+		const shownFor = (operation: string) =>
+			zapClawProperties.filter(
+				(property) => property.displayOptions?.show?.operation?.[0] === operation,
+			);
+		const names = shownFor('sendMedia').map((property) => property.name);
+		assert.ok(names.includes('caption') && names.includes('filename'), names.join(', '));
+		const options = shownFor('sendMedia').find((property) => property.name === 'options');
+		assert.deepEqual((options?.options as { name: string }[]).map((option) => option.name).sort(), [
+			'idempotencyKey',
+			'replyTo',
+		]);
 	});
 
 	it('returns one item per number and per template', async () => {
@@ -253,6 +351,19 @@ describe('ZapClaw node execute', () => {
 	});
 });
 
+describe('ZapClaw API credential', () => {
+	it('tests the key with the same User-Agent as the node, and sends the key in X-API-Key', () => {
+		const credential = new ZapClawApi();
+		assert.deepEqual(credential.test.request.headers, {
+			'User-Agent': `n8n-nodes-zapclaw/${packageVersion}`,
+		});
+		assert.equal(credential.test.request.url, '/api/v1/send/numbers');
+		assert.deepEqual(credential.authenticate.properties.headers, {
+			'X-API-Key': '={{$credentials.apiKey}}',
+		});
+	});
+});
+
 describe('From field', () => {
 	const fromField = zapClawProperties.find(
 		(property) => property.name === 'from' && property.displayOptions?.show?.resource,
@@ -343,18 +454,17 @@ describe('node form notices', () => {
 		assert.match(field('templateName'), /Template, Get Many lists the approved templates/);
 	});
 
-	it('the trigger keeps one short warning that links to the setup steps of the README', () => {
-		const notices = new ZapClawTrigger().description.properties.filter(
-			(property) => property.type === 'notice',
+	it('the trigger has no notice: the setup step is in the Events description and the README', () => {
+		const properties = new ZapClawTrigger().description.properties;
+		// n8n's second review (2026-12-09) asked for the setup notice to go.
+		assert.deepEqual(
+			properties.filter((property) => property.type === 'notice').map((p) => p.name),
+			[],
 		);
-		assert.equal(notices.length, 1);
-		const text = notices[0].displayName.replace(/<[^>]+>/g, '');
-		assert.ok(text.length <= 100, text);
-		const link = /href="https:\/\/github\.com\/zapclaw\/n8n-nodes-zapclaw#([a-z-]+)"/.exec(
-			notices[0].displayName,
-		);
-		assert.equal(link?.[1], 'trigger-setup');
-		// GitHub derives #trigger-setup from this heading; the steps follow it.
+		const events = String(properties.find((property) => property.name === 'events')?.description);
+		assert.match(events, /Production URL of this node in the Webhook page of the ZapClaw dash/);
+		assert.match(events, /see Trigger setup in the README/);
+		// The steps the description points to follow this heading of the README.
 		const readme = readFileSync('README.md', 'utf8');
 		const steps = readme.split('\n### Trigger setup\n')[1] ?? '';
 		assert.match(steps, /Production URL/);

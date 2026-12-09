@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.3 (2026-12-09)
+
+- Message, Send Media sends the **Caption** and the **File Name** of the form. Before, the node read them from Options, where they are not, so neither ever reached ZapClaw (found in n8n's review).
+- ZapClaw Trigger: the setup notice is gone, as n8n's review asked. The setup step is now in the Events description and, in full, in the README's Trigger setup.
+- Every request to ZapClaw, the credential test included, sends `User-Agent: n8n-nodes-zapclaw/<version>`, with the version of the installed package. ZapClaw can now tell the calls of this node apart from any other integration. Before, n8n sent its own default User-Agent. Nothing else in the requests changes.
+- README: a "Related repositories" section links the ready workflow (zapclaw/n8n-whatsapp-official-api), the WhatsApp MCP server, the AI agent kit and the official stack.
+
 ## 1.0.2 (2026-12-08)
 
 - ZapClaw Trigger: a request that starts the workflow is answered with HTTP 200 and n8n's standard `{"message":"Workflow was started"}`. Before, n8n 3 answered the literal text `firstEntryJson`, which the ZapClaw dashboard showed after Send test event. Ignored events (`{"ignored":true}`) and refused signatures (HTTP 401) answer as before.

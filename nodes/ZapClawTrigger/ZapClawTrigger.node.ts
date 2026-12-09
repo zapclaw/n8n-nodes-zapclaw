@@ -56,21 +56,14 @@ export class ZapClawTrigger implements INodeType {
 		],
 		properties: [
 			{
-				// A short warning only, as n8n's review asked: the setup steps are in the
-				// README's "Trigger setup", which the link opens.
-				displayName:
-					'Set this node\'s URL in the Webhook page of the ZapClaw dashboard to enable it. <a href="https://github.com/zapclaw/n8n-nodes-zapclaw#trigger-setup" target="_blank">More info</a>',
-				name: 'setupNotice',
-				type: 'notice',
-				default: '',
-			},
-			{
 				displayName: 'Events',
 				name: 'events',
 				type: 'multiOptions',
 				default: ['*'],
+				// The setup step lives here and in the README's "Trigger setup": n8n's review
+				// keeps notices for short warnings (2026-12-09).
 				description:
-					'The event types that start the workflow. Other signed events are acknowledged and ignored, so ZapClaw does not retry them.',
+					'The event types that start the workflow. Paste the Production URL of this node in the Webhook page of the ZapClaw dashboard first (see Trigger setup in the README). Other signed events are acknowledged and ignored, so ZapClaw does not retry them.',
 				options: [
 					{
 						name: 'Account Event',

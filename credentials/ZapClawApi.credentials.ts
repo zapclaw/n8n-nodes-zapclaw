@@ -6,6 +6,8 @@ import type {
 	INodeProperties,
 } from 'n8n-workflow';
 
+import { USER_AGENT } from '../nodes/ZapClaw/requests';
+
 export class ZapClawApi implements ICredentialType {
 	name = 'zapClawApi';
 
@@ -45,6 +47,7 @@ export class ZapClawApi implements ICredentialType {
 			baseURL: 'https://api.zapclaw.app',
 			url: '/api/v1/send/numbers',
 			method: 'GET',
+			headers: { 'User-Agent': USER_AGENT },
 		},
 	};
 }

@@ -18,6 +18,7 @@ import { mapApiError } from './errors';
 import { zapClawProperties } from './properties';
 import {
 	BASE_URL,
+	USER_AGENT,
 	ZapClawInputError,
 	buildListNumbers,
 	buildListTemplates,
@@ -48,10 +49,11 @@ async function callApi(
 		json: true,
 		returnFullResponse: true,
 		ignoreHttpStatusErrors: true,
+		// n8n adds its own User-Agent only to a request that has none.
+		headers: { ...request.headers, 'User-Agent': USER_AGENT },
 	};
 	if (request.body) options.body = request.body;
 	if (request.qs) options.qs = request.qs;
-	if (request.headers) options.headers = request.headers;
 	return (await context.helpers.httpRequestWithAuthentication.call(
 		context,
 		CREDENTIAL,
@@ -244,8 +246,9 @@ function buildRequest(
 				...common,
 				type: context.getNodeParameter('mediaType', i) as MediaType,
 				link: context.getNodeParameter('link', i) as string,
-				caption: options.caption as string | undefined,
-				filename: options.filename as string | undefined,
+				// Top level fields of the form, not Options (n8n's review, 2026-12-09).
+				caption: context.getNodeParameter('caption', i, '') as string,
+				filename: context.getNodeParameter('filename', i, '') as string,
 			});
 		}
 		if (operation === 'sendTemplate') {

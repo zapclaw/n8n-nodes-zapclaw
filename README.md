@@ -7,7 +7,7 @@ The package has two nodes:
 - **ZapClaw** sends WhatsApp text, media and template messages, and lists your connected numbers and approved templates.
 - **ZapClaw Trigger** starts a workflow when ZapClaw delivers a received message, a delivery status or an account event, after checking the signature of every request.
 
-It has no run-time dependencies, reads no environment variable and no file, and talks only to `https://api.zapclaw.app`.
+It has no run-time dependencies, reads no environment variable and no file, and talks only to `https://api.zapclaw.app`, naming itself in the `User-Agent` header (`n8n-nodes-zapclaw/<version>`).
 
 ## Contents
 
@@ -17,6 +17,7 @@ It has no run-time dependencies, reads no environment variable and no file, and 
 - [ZapClaw Trigger](#zapclaw-trigger)
 - [The 24 hour window](#the-24-hour-window)
 - [Errors](#errors)
+- [Related repositories](#related-repositories)
 - [Links and support](#links-and-support)
 
 ## Install
@@ -142,6 +143,13 @@ WhatsApp only allows free form messages (text and media) within 24 hours of the 
 ## Errors
 
 When ZapClaw refuses a request, the node fails with the API's own message, and shows the `code` (for example `WINDOW_CLOSED`, `MESSAGE_UNDELIVERABLE` or `message_quota_exceeded`), Meta's `meta_code` when there is one, the HTTP status and the request ID to quote to support. Branch on the code, not on the text. With **Continue On Fail** the error message goes to the output item instead.
+
+## Related repositories
+
+- [zapclaw/n8n-whatsapp-official-api](https://github.com/zapclaw/n8n-whatsapp-official-api): a ready n8n workflow that answers the WhatsApp messages your number receives through ZapClaw. Import it and follow its README.
+- [zapclaw/whatsapp-mcp](https://github.com/zapclaw/whatsapp-mcp): the WhatsApp MCP server, so an AI agent in an MCP client (Claude, Cursor, VS Code and others) can read and send your business's WhatsApp messages, with sends you can limit or hold for a person's approval.
+- [zapclaw/whatsapp-ai-agent-kit](https://github.com/zapclaw/whatsapp-ai-agent-kit): a template for an AI agent that answers your business's customers, with a coding agent skill and Node and Python starters.
+- [zapclaw/whatsapp-official-stack](https://github.com/zapclaw/whatsapp-official-stack): Chatwoot, n8n and Typebot on the official Cloud API through ZapClaw, as a Docker Compose file and an Easypanel template, for a shared inbox where your team answers.
 
 ## Links and support
 

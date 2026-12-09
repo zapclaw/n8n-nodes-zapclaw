@@ -4,7 +4,16 @@
  * here touches n8n, so the exact request of every operation can be unit tested.
  */
 
+import { version } from '../../package.json';
+
 export const BASE_URL = 'https://api.zapclaw.app';
+
+/**
+ * The User-Agent of every request to ZapClaw, so the API can count the calls
+ * this package makes apart from any other integration. The version comes from
+ * package.json, which the build copies into dist; it is never typed here.
+ */
+export const USER_AGENT = `n8n-nodes-zapclaw/${version}`;
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
